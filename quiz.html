@@ -1,0 +1,214 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Muévete por tu salud: Desafío de actividad física</title>
+<style>
+  :root{--bg:#0f1724;--card:#0b1220;--accent:#00b894;--accent2:#0984e3;--accent3:#ff7f50;--text:#eef2f7}
+  body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(135deg,#04243a 0%, #081e24 50%, #052a12 100%);color:var(--text)}
+  .wrap{max-width:900px;margin:28px auto;padding:18px;}
+  header{display:flex;align-items:center;gap:12px}
+  .logo{width:72px;height:72px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px}
+  h1{margin:0;font-size:20px}
+  p.lead{margin:6px 0 18px;color:#cfeee7}
+  .card{background:rgba(255,255,255,0.03);padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.6)}
+  .center{text-align:center}
+  .btn{display:inline-block;padding:10px 16px;border-radius:10px;background:linear-gradient(90deg,var(--accent2),var(--accent3));color:#041014;text-decoration:none;font-weight:700;cursor:pointer;border:none}
+  .muted{color:#a6b6bd}
+  .question{margin-top:14px;font-size:18px}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .opt{padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);cursor:pointer;border:2px solid transparent}
+  .opt:hover{transform:translateY(-3px);transition:all .15s ease}
+  .opt.correct{background:linear-gradient(90deg,#1dd1a1,#10ac84);color:#062016;border-color:rgba(255,255,255,0.06)}
+  .opt.wrong{background:linear-gradient(90deg,#ff6b6b,#ff8787);color:#2b0404;border-color:rgba(255,255,255,0.06)}
+  .footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .progress{height:10px;background:rgba(255,255,255,0.06);border-radius:8px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
+  input.nickname{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);width:100%;box-sizing:border-box}
+  .small{font-size:13px;color:#c6dfe0}
+  .leaderboard{margin-top:16px}
+  .lb-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,0.03)}
+  @media(max-width:600px){.options{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">MF</div>
+    <div>
+      <h1>Muévete por tu salud: Desafío de actividad física</h1>
+      <p class="lead">Quiz competitivo sobre los beneficios de la actividad física. 15 preguntas — suma puntos por respuestas correctas y rapidez.</p>
+    </div>
+  </header>
+
+  <div class="card" id="setup">
+    <div><strong>Instrucciones</strong></div>
+    <ol class="muted">
+      <li>Ingresá un apodo (visible en el ranking).</li>
+      <li>Tendrás 20 segundos por pregunta. Contestá rápido para ganar más puntos.</li>
+      <li>Al terminar verás tu puntaje y quedará guardado en el <em>ranking local</em> del dispositivo.</li>
+    </ol>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <input id="nick" class="nickname" placeholder="Tu apodo (ej: Maciel)" />
+      <button id="startBtn" class="btn">Comenzar</button>
+    </div>
+    <div class="small" style="margin-top:8px">Este juego funciona totalmente en el navegador. Para usarlo con un lector QR, abrí el enlace en el teléfono.</div>
+  </div>
+
+  <div class="card" id="game" style="display:none">
+    <div class="center small muted">Pregunta <span id="qnum">1</span> / 15</div>
+    <div class="question" id="questionText">...</div>
+    <div class="options" id="options"></div>
+    <div class="footer">
+      <div style="width:60%">
+        <div class="progress" aria-hidden><i id="timerBar"></i></div>
+      </div>
+      <div class="small muted">Tiempo: <span id="timeLeft">20</span>s</div>
+    </div>
+  </div>
+
+  <div class="card" id="result" style="display:none">
+    <div class="center">
+      <h2 id="resultTitle">¡Terminaste!</h2>
+      <p class="muted">Apodo: <strong id="resNick"></strong> — Puntaje: <strong id="resScore"></strong></p>
+      <p class="small">Tu resultado se guarda localmente en este dispositivo. Podés reiniciar y jugar de nuevo.</p>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
+        <button id="replay" class="btn">Volver a jugar</button>
+        <button id="showLB" class="btn" style="background:linear-gradient(90deg,var(--accent3),#ffa94d)">Ver ranking</button>
+      </div>
+    </div>
+    <div id="shareArea" style="margin-top:14px;text-align:center">
+      <p class="small muted">Compartí este juego con este código QR:</p>
+      <img src="quiz_qr.png" alt="QR" style="width:160px;border-radius:8px;border:6px solid rgba(255,255,255,0.02)" />
+    </div>
+  </div>
+
+  <div class="card leaderboard" id="leaderboard" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>Ranking local</strong>
+      <button id="clearLB" class="btn" style="background:linear-gradient(90deg,#ff6b6b,#ff8787)">Limpiar</button>
+    </div>
+    <div id="lbList" style="margin-top:12px"></div>
+    <div style="margin-top:12px;text-align:center">
+      <button id="backHome" class="btn" style="background:linear-gradient(90deg,var(--accent2),#2dd4bf)">Volver</button>
+    </div>
+  </div>
+
+  <footer style="text-align:center;margin-top:14px;color:#9fcfc1">
+    <small>Basado en OMS y "Actividad Física y Salud" — Juego creado para Expo Salud.</small>
+  </footer>
+</div>
+
+<script>
+const QUESTIONS = [
+{"q":"¿Qué factor de riesgo representa la inactividad física a nivel mundial?","opts":["Segundo","Cuarto","Sexto","Octavo"],"a":1},
+{"q":"¿Cuánto tiempo de actividad física diaria se recomienda para niños y adolescentes (5-17 años)?","opts":["30 minutos","60 minutos o más","90 minutos","120 minutos"],"a":1},
+{"q":"¿Cuál es la cantidad mínima semanal recomendada para adultos (18-64 años)?","opts":["150 minutos moderados o 75 vigorosos","100 minutos","200 minutos","300 minutos"],"a":0},
+{"q":"¿Qué tipo de actividad física se sugiere incluir al menos tres veces por semana?","opts":["Actividades recreativas","Actividades que fortalezcan músculos y huesos","Caminatas suaves","Estiramientos"],"a":1},
+{"q":"¿Qué beneficio psicológico directo se asocia al ejercicio regular?","opts":["Mayor apetito","Reducción de la depresión y la ansiedad","Aumento del colesterol","Fatiga crónica"],"a":1},
+{"q":"¿Qué relación tiene la actividad física con la salud mental?","opts":["Mejora la autoestima y el bienestar subjetivo","Genera estrés","No influye","Solo sirve a nivel físico"],"a":0},
+{"q":"Según la OMS, ¿qué porcentaje de inactividad física se observa en algunos países desarrollados?","opts":["30%","50%","Hasta el 70%","90%"],"a":2},
+{"q":"¿Qué enfermedades se previenen con actividad física regular?","opts":["Solo resfríos","Cardiopatías, diabetes y ciertos tipos de cáncer","Enfermedades virales","Migrañas"],"a":1},
+{"q":"¿Qué área de la vida se beneficia con la práctica de ejercicio físico?","opts":["Física, mental y social","Solo física","Solo estética","Ninguna"],"a":0},
+{"q":"¿Cuál es un beneficio social del deporte y la actividad física?","opts":["Fomenta la cohesión comunitaria y la integración social","Promueve la competencia desmedida","Aumenta el aislamiento","Ninguno"],"a":0},
+{"q":"¿Qué impacto tiene la actividad física en la función cognitiva?","opts":["Mejora la concentración y la memoria","La disminuye","No tiene efecto","Aumenta el estrés mental"],"a":0},
+{"q":"¿Qué sucede al superar los 60 minutos de actividad física diaria en jóvenes?","opts":["Se obtienen mayores beneficios para la salud","Es perjudicial","No hay diferencias","Disminuye la masa ósea"],"a":0},
+{"q":"¿Qué recomienda la OMS sobre el sedentarismo?","opts":["Reducir el tiempo sentado y moverse más","No hacer ejercicio después de comer","Solo moverse en el trabajo","Dormir más horas"],"a":0},
+{"q":"¿Qué concepto define mejor “actividad física”?","opts":["Todo movimiento corporal que gasta energía","Solo el deporte competitivo","Solo el ejercicio planificado","Caminar al trabajo"],"a":0},
+{"q":"¿Qué lema resume el Plan de Acción Mundial sobre Actividad Física 2018-2030?","opts":["Personas más activas para un mundo más sano","Deporte para todos","Moverse es vivir","Salud sin movimiento"],"a":0}
+];
+
+let qIndex = 0, score = 0, maxTime=20, timer=null, timeLeft=maxTime, nick="";
+const startBtn = document.getElementById('startBtn');
+const nickInput = document.getElementById('nick');
+startBtn.onclick = ()=>{ nick = nickInput.value.trim() || "Invitado"; document.getElementById('setup').style.display='none'; document.getElementById('game').style.display='block'; startGame(); }
+function startGame(){
+  qIndex=0; score=0; showQuestion();
+}
+function showQuestion(){
+  if(qIndex>=QUESTIONS.length){ endGame(); return; }
+  const Q = QUESTIONS[qIndex];
+  document.getElementById('qnum').innerText = qIndex+1;
+  document.getElementById('questionText').innerText = Q.q;
+  const optsDiv = document.getElementById('options'); optsDiv.innerHTML='';
+  Q.opts.forEach((o,i)=>{
+    const btn = document.createElement('div');
+    btn.className='opt';
+    btn.innerText = o;
+    btn.onclick = ()=>selectAnswer(i,btn);
+    optsDiv.appendChild(btn);
+  });
+  timeLeft = maxTime;
+  updateTimerBar();
+  timer = setInterval(()=>{
+    timeLeft--;
+    updateTimerBar();
+    if(timeLeft<=0){ clearInterval(timer); revealAnswer(null); }
+  },1000);
+}
+function updateTimerBar(){
+  const pct = Math.max(0, (timeLeft/maxTime)*100 );
+  document.getElementById('timerBar').style.width = pct + '%';
+  document.getElementById('timeLeft').innerText = timeLeft;
+}
+function selectAnswer(idx,btn){
+  if(!timer) return;
+  clearInterval(timer); timer=null;
+  revealAnswer(idx,btn);
+}
+function revealAnswer(selectedIdx){
+  const Q=QUESTIONS[qIndex];
+  const options = document.querySelectorAll('.opt');
+  options.forEach((el,i)=>{
+    el.onclick=null;
+    if(i===Q.a){ el.classList.add('correct'); }
+    if(selectedIdx===i && i!==Q.a){ el.classList.add('wrong'); }
+  });
+  // scoring: base 1000 points scaled by time fraction
+  if(selectedIdx!==null && selectedIdx===Q.a){
+    const points = Math.ceil(1000 * ((timeLeft+0.0001)/maxTime));
+    score += points;
+  }
+  // small delay then next
+  setTimeout(()=>{ qIndex++; showQuestion(); },1200);
+}
+function endGame(){
+  document.getElementById('game').style.display='none';
+  document.getElementById('result').style.display='block';
+  document.getElementById('resNick').innerText = nick;
+  document.getElementById('resScore').innerText = score;
+  saveScore();
+}
+function saveScore(){
+  const db = JSON.parse(localStorage.getItem('mf_leaderboard')||'[]');
+  db.push({nick:nick,score:score,t:Date.now()});
+  db.sort((a,b)=>b.score-a.score);
+  if(db.length>50) db.length=50;
+  localStorage.setItem('mf_leaderboard', JSON.stringify(db));
+}
+document.getElementById('replay').onclick = ()=>{ document.getElementById('result').style.display='none'; document.getElementById('setup').style.display='block'; }
+document.getElementById('showLB').onclick = showLeaderboard;
+document.getElementById('backHome').onclick = ()=>{ document.getElementById('leaderboard').style.display='none'; document.getElementById('setup').style.display='block'; }
+document.getElementById('clearLB').onclick = ()=>{ if(confirm('¿Borrar ranking local?')){ localStorage.removeItem('mf_leaderboard'); renderLB(); } }
+function showLeaderboard(){
+  document.getElementById('result').style.display='none';
+  document.getElementById('leaderboard').style.display='block';
+  renderLB();
+}
+function renderLB(){
+  const db = JSON.parse(localStorage.getItem('mf_leaderboard')||'[]');
+  const list = document.getElementById('lbList'); list.innerHTML='';
+  if(db.length===0){ list.innerHTML = '<div class="small muted center">Aún no hay resultados</div>'; return; }
+  db.forEach((r,i)=>{
+    const row = document.createElement('div'); row.className='lb-row';
+    const left = document.createElement('div'); left.innerHTML = `<strong>#${i+1} ${escapeHtml(r.nick)}</strong><div class="small muted">${new Date(r.t).toLocaleString()}</div>`;
+    const right = document.createElement('div'); right.innerHTML = `<strong>${r.score}</strong>`;
+    row.appendChild(left); row.appendChild(right); list.appendChild(row);
+  });
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, (m)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+</script>
+</body>
+</html>
